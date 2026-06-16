@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku</title>
+    
+    <!-- Enlace al Manifiesto embebido en Base64 para que Android lo reconozca -->
+    <link rel="manifest" href="data:application/manifest+json;base64,ewogICJuYW1lIjogIlN1ZG9rdSBQcm8iLAogICJzaG9ydF9uYW1lIjogIlN1ZG9rdSIsCiAgInN0YXJ0X3VybCI6ICIuIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjZmZmZmZmIiwKICAidGhlbWVfY29sb3IiOiAiIzRhOTBlMiIsCiAgIm9yaWVudGF0aW9uIjogInBvcnRyYWl0IiwKICAiaWNvbnMiOiBbCiAgICB7CiAgICAgICJzcmMiOiAiaHR0cHM6Ly9jZG4taWNvbnMtcG5nLmZsYXRpY29uLmNvbS81MTIvMjA3My8yMDczMjQ0LnBuZyIsCiAgICAgICJzaXplcyI6ICI1MTJ4NTEyIiwKICAgICAgInR5cGUiOiAiaW1hZ2UvcG5nIiwKICAgICAgInB1cnBvc2UiOiAiYW55IG1hc2thYmxlIgogICAgfQogIF0KfQ==">
+    <meta name="theme-color" content="#4a90e2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --dark: #2c3e50;
+            --light: #f8f9fa;
+            --border-thick: 3px solid #2c3e50;
+            --border-thin: 1px solid #bdc3c7;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e9ecef;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 450px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        h1 { margin-top: 0; margin-bottom: 10px; color: var(--dark); }
+        .status-panel {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #7f8c8d;
+        }
+        #sudoku-board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            border: var(--border-thick);
+            margin-bottom: 20px;
+            aspect-ratio: 1 / 1;
+            background-color: var(--dark);
+        }
+        .cell {
+            border: var(--border-thin);
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            background: white;
+        }
+        .cell:nth-child(3n) { border-right: var(--border-thick); }
+        .cell:nth-child(9n) { border-right: var(--border-thin); }
+        .cell:nth-child(n+19):nth-child(-n+27),
+        .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: var(--border-thick); }
+        .cell.original { background: #f1f2f6; color: var(--dark); cursor: not-allowed; }
+        .cell.selected { background: #dff9fb !important; }
+        .cell.error { color: #eb4d4b; background: #ffeaa7; }
+        
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .pad-btn {
+            padding: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: var(--light);
+            border: 1px solid #bdc3c7;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .pad-btn.delete { background: #fab1a0; color: #c0392b; }
+        .controls { display: flex; justify-content: space-between; }
+        .controls button {
+            flex: 1;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        
+        /* Botón de instalación nativa */
+        #install-btn {
+            display: none;
+            width: 100%;
+            background: #2ecc71;
+            margin-bottom: 15px;
+            padding: 10px;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Sudoku Pro</h1>
+        <button id="install-btn">📥 Descargar aplicación</button>
+        
+        <div class="status-panel">
+            <span>Dificultad: Normal</span>
+            <span id="timer">Tiempo: 00:00</span>
+        </div>
+
+        <div id="sudoku-board"></div>
+
+        <div class="number-pad">
+            <button class="pad-btn" onclick="pressNumber(1)">1</button>
+            <button class="pad-btn" onclick="pressNumber(2)">2</button>
+            <button class="pad-btn" onclick="pressNumber(3)">3</button>
+            <button class="pad-btn" onclick="pressNumber(4)">4</button>
+            <button class="pad-btn" onclick="pressNumber(5)">5</button>
+            <button class="pad-btn" onclick="pressNumber(6)">6</button>
+            <button class="pad-btn" onclick="pressNumber(7)">7</button>
+            <button class="pad-btn" onclick="pressNumber(8)">8</button>
+            <button class="pad-btn" onclick="pressNumber(9)">9</button>
+            <button class="pad-btn delete" onclick="pressNumber(0)">⌫</button>
+        </div>
+
+        <div class="controls">
+            <button onclick="restartGame()">Reiniciar</button>
+            <button onclick="checkSolution()">Verificar</button>
+        </div>
+    </div>
+
+    <script>
+        const initialBoard = [
+            [5, 3, 0, 0, 7, 0, 0, 0, 0], [6, 0, 0, 1, 9, 5, 0, 0, 0], [0, 9, 8, 0, 0, 0, 0, 6, 0],
+            [8, 0, 0, 0, 6, 0, 0, 0, 3], [4, 0, 0, 8, 0, 3, 0, 0, 1], [7, 0, 0, 0, 2, 0, 0, 0, 6],
+            [0, 6, 0, 0, 0, 0, 2, 8, 0], [0, 0, 0, 4, 1, 9, 0, 0, 5], [0, 0, 0, 0, 8, 0, 0, 7, 9]
+        ];
+        const solutionBoard = [
+            [5, 3, 4, 6, 7, 8, 9, 1, 2], [6, 7, 2, 1, 9, 5, 3, 4, 8], [1, 9, 8, 3, 4, 2, 5, 6, 7],
+            [8, 5, 9, 7, 6, 1, 4, 2, 3], [4, 2, 6, 8, 5, 3, 7, 9, 1], [7, 1, 3, 9, 2, 4, 8, 5, 6],
+            [9, 6, 5, 4, 3, 7, 2, 8, 1], [2, 8, 7, 4, 1, 9, 6, 3, 5], [3, 4, 1, 2, 8, 6, 5, 7, 9]
+        ];
+
+        let currentBoard = JSON.parse(JSON.stringify(initialBoard));
+        let selectedCell = null;
+        let timerInterval;
+        let seconds = 0;
+        const boardContainer = document.getElementById('sudoku-board');
+
+        function initBoard() {
+            boardContainer.innerHTML = '';
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.classList.add('cell');
+                    cell.dataset.row = r;
+                    cell.dataset.col = c;
+                    if (initialBoard[r][c] !== 0) {
+                        cell.textContent = initialBoard[r][c];
+                        cell.classList.add('original');
+                    } else {
+                        if (currentBoard[r][c] !== 0) cell.textContent = currentBoard[r][c];
+                        cell.addEventListener('click', () => selectCell(cell));
+                    }
+                    boardContainer.appendChild(cell);
+                }
+            }
+            startTimer();
+        }
+
+        function selectCell(cell) {
+            if (selectedCell) selectedCell.classList.remove('selected');
+            selectedCell = cell;
+            selectedCell.classList.add('selected');
+        }
+
+        function pressNumber(num) {
+            if (!selectedCell) return;
+            const r = parseInt(selectedCell.dataset.row);
+            const c = parseInt(selectedCell.dataset.col);
+            if (num === 0) {
+                selectedCell.textContent = '';
+                currentBoard[r][c] = 0;
+            } else {
+                selectedCell.textContent = num;
+                currentBoard[r][c] = num;
+            }
+            selectedCell.classList.remove('error');
+        }
+
+        function checkSolution() {
+            const cells = document.querySelectorAll('.cell');
+            let hasErrors = false;
+            let isComplete = true;
+            cells.forEach(cell => {
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+                if (initialBoard[r][c] === 0) {
+                    if (currentBoard[r][c] === 0) isComplete = false;
+                    else if (currentBoard[r][c] !== solutionBoard[r][c]) {
+                        cell.classList.add('error');
+                        hasErrors = true;
+                    } else cell.classList.remove('error');
+                }
+            });
+            if (isComplete && !hasErrors) { clearInterval(timerInterval); alert('¡Felicidades, ganaste!'); }
+            else if (hasErrors) alert('Hay errores en el tablero.');
+            else alert('Vas bien, pero faltan casillas.');
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            seconds = 0;
+            timerInterval = setInterval(() => {
+                seconds++;
+                const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const secs = String(seconds % 60).padStart(2, '0');
+                document.getElementById('timer').textContent = `Tiempo: ${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function restartGame() {
+            if (selectedCell) selectedCell.classList.remove('selected');
+            selectedCell = null;
+            currentBoard = JSON.parse(JSON.stringify(initialBoard));
+            initBoard();
+        }
+
+        initBoard();
+
+        // LOGICA DE INSTALACIÓN PWA
+        let deferredPrompt;
+        const installBtn = document.getElementById('install-btn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.style.display = 'block'; // Muestra el botón de descarga si es compatible
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installBtn.style.display = 'none';
+                }
+                deferredPrompt = null;
+            }
+        });
+
+        // Registro de Service Worker En línea simulado para activar los requisitos de Android
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', e => self.skipWaiting());
+                self.addEventListener('activate', e => e.waitUntil(clients.claim()));
+                self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+        }
+    </script>
+</body>
+</html>
